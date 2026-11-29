@@ -60,15 +60,17 @@ if /usr/bin/pgrep -f "$TASK_APP_PATTERN" >/dev/null 2>&1; then
     /usr/bin/pkill -KILL -f "$TASK_APP_PATTERN" >/dev/null 2>&1 || true
 fi
 # The per-user coordinator owns sessions. Stop it in every logged-in user's
-# session; on SIGTERM it ends its session through the helper first.
-TASK_AGENT='com.keepmacawake.Coordinator'
+# session; on SIGTERM it ends its session through the helper first. Each service is
+# stopped under its launchd label since 1.0.13 and under the one it had up to 1.0.12.
 for TASK_UID in $(/bin/ps -axo uid=,comm= | /usr/bin/awk '$2 ~ /loginwindow$/ && $1 != 0 {print $1}' | /usr/bin/sort -u); do
-    if /bin/launchctl print "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1; then
-        /bin/launchctl bootout "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1 || true
-    fi
+    for TASK_AGENT in com.keepmacawake.CoordinatorService com.keepmacawake.Coordinator; do
+        if /bin/launchctl print "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1; then
+            /bin/launchctl bootout "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1 || true
+        fi
+    done
 done
 # Remove launchd jobs before recovery. No old process may later write true again.
-for TASK_LABEL in com.keepmacawake.Helper com.keepmacawake.Watchdog; do
+for TASK_LABEL in com.keepmacawake.HelperService com.keepmacawake.WatchdogService com.keepmacawake.Helper com.keepmacawake.Watchdog; do
     if /bin/launchctl print "system/$TASK_LABEL" >/dev/null 2>&1; then
         /bin/launchctl kill SIGKILL "system/$TASK_LABEL" >/dev/null 2>&1 || true
         /bin/launchctl bootout "system/$TASK_LABEL"

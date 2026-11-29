@@ -35,13 +35,15 @@ if /usr/bin/pgrep -f "$TASK_APP_PATTERN" >/dev/null 2>&1; then
 fi
 # The per-user coordinator owns sessions. Stop it in every logged-in user's
 # session; on SIGTERM it ends its session through the helper first.
-TASK_AGENT='com.keepmacawake.Coordinator'
+# Since 1.0.13 the services have new launchd labels; the earlier ones may still be loaded.
 for TASK_UID in $(/bin/ps -axo uid=,comm= | /usr/bin/awk '$2 ~ /loginwindow$/ && $1 != 0 {print $1}' | /usr/bin/sort -u); do
-    if /bin/launchctl print "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1; then
-        /bin/launchctl bootout "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1 || true
-    fi
+    for TASK_AGENT in com.keepmacawake.CoordinatorService com.keepmacawake.Coordinator; do
+        if /bin/launchctl print "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1; then
+            /bin/launchctl bootout "gui/$TASK_UID/$TASK_AGENT" >/dev/null 2>&1 || true
+        fi
+    done
 done
-for TASK_LABEL in com.keepmacawake.Helper com.keepmacawake.Watchdog; do
+for TASK_LABEL in com.keepmacawake.HelperService com.keepmacawake.WatchdogService com.keepmacawake.Helper com.keepmacawake.Watchdog; do
     if /bin/launchctl print "system/$TASK_LABEL" >/dev/null 2>&1; then
         /bin/launchctl kill SIGKILL "system/$TASK_LABEL" >/dev/null 2>&1 || true
         /bin/launchctl bootout "system/$TASK_LABEL"
@@ -50,10 +52,10 @@ for TASK_LABEL in com.keepmacawake.Helper com.keepmacawake.Watchdog; do
 done
 # On recovery failure leave the helper and journal intact for another recovery attempt.
 "$TASK_SCRIPT_DIR/KeepMacAwakeRecovery" --recover
-for TASK_LABEL in com.keepmacawake.Helper com.keepmacawake.Watchdog; do
+for TASK_LABEL in com.keepmacawake.HelperService com.keepmacawake.WatchdogService com.keepmacawake.Helper com.keepmacawake.Watchdog; do
     /bin/rm -f "/Library/LaunchDaemons/$TASK_LABEL.plist"
 done
-/bin/rm -f /Library/LaunchAgents/com.keepmacawake.Coordinator.plist
+/bin/rm -f /Library/LaunchAgents/com.keepmacawake.CoordinatorService.plist /Library/LaunchAgents/com.keepmacawake.Coordinator.plist
 TASK_CLI_LINK='/usr/local/bin/keepmacawake'
 if [ -L "$TASK_CLI_LINK" ] && [ "$(/usr/bin/readlink "$TASK_CLI_LINK")" = '/Applications/Keep Mac Awake.app/Contents/MacOS/keepmacawake' ]; then
     /bin/rm -f "$TASK_CLI_LINK"

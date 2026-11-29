@@ -14,7 +14,7 @@ A MacBook sleeps when you close the lid, and Apple's own way around it (closed-d
 
 ### Can a closed MacBook stay awake on battery?
 
-Yes, with Keep Mac Awake and Run on battery on. On a MacBook running on battery, Run on battery turns itself on at 20% if you have never set it, so the first session starts with one click; with it off, sessions need AC power, and if you unplug, the session waits until power is back. With battery use on, a session keeps the closed MacBook awake until the battery reaches the floor you pick (20% by default) and then ends, and on battery it also ends at a serious thermal state. Turn it on or off in the menu bar panel, or with `keepmacawake config set --battery allowed --min-battery 30` and `--battery ac-only`. Guide: [keep a MacBook awake with the lid closed on battery](https://keepmacawake.com/blog/keep-macbook-awake-lid-closed-on-battery).
+Yes, with Keep Mac Awake and Run on battery on. On a MacBook running on battery, Run on battery turns itself on at 20% if you have never set it, so the first session starts with one click; with it off, sessions need AC power, and if you unplug, the session waits until power is back. With battery use on, a session keeps the closed MacBook awake until the battery reaches the floor you pick (20% by default) and then ends, and on battery it also ends at a serious thermal state. Turn it on or off in the menu bar panel, or with `keepmacawake config set --battery allowed --min-battery 30` and `--battery ac-only`. Guide: [keep a MacBook awake with the lid closed on battery](https://keepmacawake.com/blog/prevent-macbook-sleep-lid-closed#how-do-you-keep-a-closed-macbook-awake-on-battery).
 
 ### Will Claude Code or another AI agent keep running if I close the lid?
 
@@ -57,11 +57,11 @@ More guides: [keepmacawake.com/blog](https://keepmacawake.com/blog/).
 
 ## Install
 
-1. Download `KeepMacAwake-1.0.12-arm64.pkg` from the [latest release](https://github.com/bartdudzic/keepmacawake/releases/latest).
+1. Download `KeepMacAwake-1.0.13-arm64.pkg` from the [latest release](https://github.com/bartdudzic/keepmacawake/releases/latest).
 2. Optional: check the download in Terminal. The result must match the `.sha256` file of the release.
 
    ```sh
-   shasum -a 256 ~/Downloads/KeepMacAwake-1.0.12-arm64.pkg
+   shasum -a 256 ~/Downloads/KeepMacAwake-1.0.13-arm64.pkg
    ```
 
 3. Open the package and follow the steps. When it is done, Keep Mac Awake opens and shows its panel below the menu bar: pick how long and press Keep Awake. Later, click its icon in the menu bar, or open the app again from Applications.
@@ -90,7 +90,7 @@ Download the new package and open it, or run the install command again. The pack
 
 ## Uninstall
 
-Choose **Uninstall Keep Mac Awake…** under More (…) in the panel: it opens the uninstaller that comes with the app, with nothing to download. Or open `KeepMacAwake-Uninstall-1.0.12-arm64.pkg` from the same release. It restores the sleep setting, stops the services and removes the app and the command. Moving the app to the Trash does not remove the services. From Terminal: `curl -fsSL https://keepmacawake.com/install.sh | sh -s -- --uninstall`.
+Choose **Uninstall Keep Mac Awake…** under More (…) in the panel: it opens the uninstaller that comes with the app, with nothing to download. Or open `KeepMacAwake-Uninstall-1.0.13-arm64.pkg` from the same release. It restores the sleep setting, stops the services and removes the app and the command. Moving the app to the Trash does not remove the services. From Terminal: `curl -fsSL https://keepmacawake.com/install.sh | sh -s -- --uninstall`.
 
 ## Command line
 

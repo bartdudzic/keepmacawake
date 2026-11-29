@@ -6,16 +6,16 @@ This document describes version 1.0 as the code in this repository implements it
 
 | Part | Runs as | Started by | Source |
 | --- | --- | --- | --- |
-| Controller (`KeepMacAwakeHelper --controller`) | root | LaunchDaemon `com.keepmacawake.Helper` | [main.swift](../Sources/KeepMacAwakeHelper/main.swift), [ServiceRuntime.swift](../Sources/KeepMacAwakeHelper/ServiceRuntime.swift) |
-| Watchdog (`KeepMacAwakeHelper --watchdog`) | root | LaunchDaemon `com.keepmacawake.Watchdog` | same executable |
+| Controller (`KeepMacAwakeHelper --controller`) | root | LaunchDaemon `com.keepmacawake.HelperService` | [main.swift](../Sources/KeepMacAwakeHelper/main.swift), [ServiceRuntime.swift](../Sources/KeepMacAwakeHelper/ServiceRuntime.swift) |
+| Watchdog (`KeepMacAwakeHelper --watchdog`) | root | LaunchDaemon `com.keepmacawake.WatchdogService` | same executable |
 | Recovery (`--recover`) | root | install and uninstall scripts | [main.swift](../Sources/KeepMacAwakeHelper/main.swift) |
 | Installation check (`--validate-installation`) | root | install script | [ServiceRuntime.swift](../Sources/KeepMacAwakeHelper/ServiceRuntime.swift) |
-| Coordinator `KeepMacAwakeCoordinator` | the console user | LaunchAgent `com.keepmacawake.Coordinator`, on demand | closed source |
+| Coordinator `KeepMacAwakeCoordinator` | the console user | LaunchAgent `com.keepmacawake.CoordinatorService`, on demand | closed source |
 | Menu bar app, `keepmacawake` command | the user | the user | closed source |
 
 One executable serves all four root modes. It exits unless it runs as root with exactly one of these fixed arguments. No mode accepts a path, a command or a setting from a client.
 
-The LaunchDaemons ([Helper](../Packaging/LaunchDaemons/com.keepmacawake.Helper.plist), [Watchdog](../Packaging/LaunchDaemons/com.keepmacawake.Watchdog.plist)) set `RunAtLoad`, `KeepAlive`, `ThrottleInterval` 3, `ExitTimeOut` 5, `ProcessType` `Interactive`, `Umask` 63 (files are created without group or other access) and `AssociatedBundleIdentifiers` `com.keepmacawake`, so macOS lists them under Keep Mac Awake in Login Items & Extensions rather than under the name on the signing certificate. Only the controller has a Mach service, `com.keepmacawake.Helper`. The watchdog has no XPC interface.
+The LaunchDaemons ([Helper](../Packaging/LaunchDaemons/com.keepmacawake.HelperService.plist), [Watchdog](../Packaging/LaunchDaemons/com.keepmacawake.WatchdogService.plist)) set `RunAtLoad`, `KeepAlive`, `ThrottleInterval` 3, `ExitTimeOut` 5, `ProcessType` `Interactive`, `Umask` 63 (files are created without group or other access) and `AssociatedBundleIdentifiers` `com.keepmacawake`, so macOS lists them under Keep Mac Awake in Login Items & Extensions rather than under the name on the signing certificate. Only the controller has a Mach service, `com.keepmacawake.Helper`. The watchdog has no XPC interface. Since 1.0.13 the launchd labels (`com.keepmacawake.HelperService`, `com.keepmacawake.WatchdogService` and the coordinator's `com.keepmacawake.CoordinatorService`) differ from the Mach service names, which stay `com.keepmacawake.Helper` and `com.keepmacawake.Coordinator`: macOS keeps one background item record per label, and a record made by a build before 1.0.1, whose plists named no app, stayed filed under the certificate name through every update. The new labels get new records under the app, and the installer removes the plists of the earlier labels after the new services start; if it fails before that, it removes the new set instead, so only one set is ever installed. Recovery and the fence between the two root services check each service under both labels.
 
 Requests flow one way: app or command, then coordinator (XPC, per user), then controller (XPC, privileged Mach service). The controller and the watchdog talk only through heartbeat files, a shared lock file and two data-free Darwin notifications.
 
@@ -164,8 +164,8 @@ Together with the 1.5 s kernel confirmation, the Start wait stays below the clie
 | --- | --- | --- | --- |
 | `/Library/PrivilegedHelperTools/com.keepmacawake/KeepMacAwakeHelper` | root:wheel 0755 | package | install |
 | `/Library/PrivilegedHelperTools/com.keepmacawake/trust.json` | root:wheel 0644 | package | install |
-| `/Library/LaunchDaemons/com.keepmacawake.Helper.plist`, `com.keepmacawake.Watchdog.plist` | root:wheel 0644 | package | install |
-| `/Library/LaunchAgents/com.keepmacawake.Coordinator.plist` (closed client) | root:wheel 0644 | package | install |
+| `/Library/LaunchDaemons/com.keepmacawake.HelperService.plist`, `com.keepmacawake.WatchdogService.plist` | root:wheel 0644 | package | install |
+| `/Library/LaunchAgents/com.keepmacawake.CoordinatorService.plist` (closed client) | root:wheel 0644 | package | install |
 | `/Library/Application Support/KeepMacAwake/` | root:wheel 0700 | [preinstall](../Packaging/InstallScripts/preinstall) | install |
 | `.../sleep-recovery.json` | root 0600 | controller, recovery | from turning on until restored |
 | `.../controller-heartbeat.json`, `.../watchdog-heartbeat.json` | root 0600 | each service | every tick; atomic replace, not flushed |

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.13
+
+- The helper, the watchdog and the coordinator run under new launchd labels, `com.keepmacawake.HelperService`, `com.keepmacawake.WatchdogService` and `com.keepmacawake.CoordinatorService`, from plists of the same names. macOS keeps one background item record per label, and a record made by a build before 1.0.1, whose plists carried no `AssociatedBundleIdentifiers`, stayed filed under the developer name from the signing certificate through every later update, an uninstall and a restart. The new labels get new records, filed under the app. The Mach service names (`com.keepmacawake.Helper`, `com.keepmacawake.Coordinator`), the notification names and the signing identifiers are unchanged.
+- The installer stops the services under both the new and the earlier labels, and removes the earlier plists only after the new services have started. If it fails before that, it stops and removes the new set, so only the earlier one is left, never both; the earlier version's restart after a failed update starts it. The uninstaller and the Homebrew cask stop and remove both sets. Recovery refuses to run while either root service is loaded under either label, and the fence between the helper and the watchdog stops the other under both. macOS may show its background items notice once.
+- 1.0.4 to 1.0.12 install 1.0.13 by themselves when no session runs.
+
 ## 1.0.12
 
 - The installer's welcome page names the password it asks for: "An administrator's password, once, because sleep is a setting for the whole Mac. On a work Mac without one, ask your IT team."

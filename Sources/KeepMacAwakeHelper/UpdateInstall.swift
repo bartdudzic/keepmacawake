@@ -179,14 +179,14 @@ enum UpdateInstall {
     /// After a failed install: the services from the installed plists, the user's
     /// coordinator, and the app if the preinstall had quit it.
     private static func restartServices() {
-        for label in [ControlConstants.serviceName, ControlConstants.watchdogName] {
+        for label in [ControlConstants.helperLabel, ControlConstants.watchdogLabel] {
             let plist = "/Library/LaunchDaemons/\(label).plist"
             if run("/bin/launchctl", ["print", "system/\(label)"]).status != 0, FileManager.default.fileExists(atPath: plist) {
                 _ = run("/bin/launchctl", ["bootstrap", "system", plist])
             }
         }
         guard let console = consoleUserID() else { return }
-        _ = run("/bin/launchctl", ["bootstrap", "gui/\(console)", "/Library/LaunchAgents/\(ControlConstants.coordinatorIdentifier).plist"])
+        _ = run("/bin/launchctl", ["bootstrap", "gui/\(console)", "/Library/LaunchAgents/\(ControlConstants.coordinatorLabel).plist"])
         var metadata = stat()
         guard lstat(relaunchPath, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFREG, metadata.st_uid == 0,
               let data = FileManager.default.contents(atPath: relaunchPath) else { return }

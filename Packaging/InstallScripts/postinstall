@@ -2,15 +2,35 @@
 set -euo pipefail
 [ "$(/usr/bin/id -u)" = 0 ] || exit 1
 TASK_INSTALL='/Library/PrivilegedHelperTools/com.keepmacawake'
+# Up to 1.0.12 the services had other launchd labels. If this script fails while the plists
+# of those labels are still here, it stops and removes the new set, so only the earlier one
+# is left: never both, which would start two copies of each service after a restart. The
+# earlier version's own restart after a failed update then starts that set.
+TASK_LEGACY_PLISTS=(/Library/LaunchDaemons/com.keepmacawake.Helper.plist /Library/LaunchDaemons/com.keepmacawake.Watchdog.plist
+    /Library/LaunchAgents/com.keepmacawake.Coordinator.plist)
+TASK_LEGACY=0
+for TASK_FILE in "${TASK_LEGACY_PLISTS[@]}"; do [ ! -e "$TASK_FILE" ] || TASK_LEGACY=1; done
+task_keep_one_set() {
+    [ "$1" != 0 ] && [ "$TASK_LEGACY" = 1 ] || return 0
+    for TASK_LABEL in com.keepmacawake.HelperService com.keepmacawake.WatchdogService; do
+        /bin/launchctl bootout "system/$TASK_LABEL" >/dev/null 2>&1 || true
+        /bin/rm -f "/Library/LaunchDaemons/$TASK_LABEL.plist"
+    done
+    TASK_UID=$(/usr/bin/stat -f %u /dev/console 2>/dev/null || echo 0)
+    [ "$TASK_UID" = 0 ] || /bin/launchctl bootout "gui/$TASK_UID/com.keepmacawake.CoordinatorService" >/dev/null 2>&1 || true
+    /bin/rm -f /Library/LaunchAgents/com.keepmacawake.CoordinatorService.plist
+}
+trap 'task_keep_one_set $?' EXIT
+trap 'exit 1' HUP INT TERM
 # Preserve system ancestor permissions, but normalize our own privileged files.
-for TASK_FILE in "$TASK_INSTALL/KeepMacAwakeHelper" "$TASK_INSTALL/trust.json" "/Library/LaunchDaemons/com.keepmacawake.Helper.plist" "/Library/LaunchDaemons/com.keepmacawake.Watchdog.plist" "/Library/LaunchAgents/com.keepmacawake.Coordinator.plist"; do
+for TASK_FILE in "$TASK_INSTALL/KeepMacAwakeHelper" "$TASK_INSTALL/trust.json" "/Library/LaunchDaemons/com.keepmacawake.HelperService.plist" "/Library/LaunchDaemons/com.keepmacawake.WatchdogService.plist" "/Library/LaunchAgents/com.keepmacawake.CoordinatorService.plist"; do
     [ -f "$TASK_FILE" ] && [ ! -L "$TASK_FILE" ] || exit 1
     /usr/sbin/chown root:wheel "$TASK_FILE"
     /bin/chmod 644 "$TASK_FILE"
 done
 /bin/chmod 755 "$TASK_INSTALL/KeepMacAwakeHelper"
 "$TASK_INSTALL/KeepMacAwakeHelper" --validate-installation
-for TASK_LABEL in com.keepmacawake.Watchdog com.keepmacawake.Helper; do
+for TASK_LABEL in com.keepmacawake.WatchdogService com.keepmacawake.HelperService; do
     /bin/launchctl enable "system/$TASK_LABEL"
     /bin/launchctl bootstrap system "/Library/LaunchDaemons/$TASK_LABEL.plist"
 done
@@ -18,9 +38,15 @@ done
 # other users at their next login. Loading it never starts a session.
 TASK_CONSOLE_UID=$(/usr/bin/stat -f %u /dev/console)
 if [ "$TASK_CONSOLE_UID" != 0 ]; then
-    /bin/launchctl bootstrap "gui/$TASK_CONSOLE_UID" /Library/LaunchAgents/com.keepmacawake.Coordinator.plist >/dev/null 2>&1 ||
+    /bin/launchctl bootstrap "gui/$TASK_CONSOLE_UID" /Library/LaunchAgents/com.keepmacawake.CoordinatorService.plist >/dev/null 2>&1 ||
         echo 'The background service will start at the next login.' >&2
 fi
+# macOS keeps a background item record per launchd label for good, and one made by a build
+# before 1.0.1 stays filed under the developer's name; the new labels get new records under
+# the app. The preinstall stopped the jobs of the earlier labels; their plists go only now,
+# after the new services started (see the trap above).
+/bin/rm -f "${TASK_LEGACY_PLISTS[@]}"
+TASK_LEGACY=0
 # The command-line tool stays in the signed app; /usr/local/bin gets a link,
 # but only where nothing else lives.
 TASK_CLI_TARGET='/Applications/Keep Mac Awake.app/Contents/MacOS/keepmacawake'

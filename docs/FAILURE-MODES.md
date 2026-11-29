@@ -20,7 +20,7 @@ From [ControlProtocol.swift](../Sources/KeepMacAwakeControlProtocol/ControlProto
 | Kernel confirmation | 1.5 s | `waitForKernelSleepDisabled` ([NativeSleepBackend.swift](../Sources/KeepMacAwakeControlCore/NativeSleepBackend.swift)) |
 | Lock attempts | 5 x 20 ms | Controller's lock retries ([ServiceRuntime.swift](../Sources/KeepMacAwakeHelper/ServiceRuntime.swift), [SecureState.swift](../Sources/KeepMacAwakeHelper/SecureState.swift)) |
 | `launchctl` bound | 2 s | Fencing command timeout ([SecureState.swift](../Sources/KeepMacAwakeHelper/SecureState.swift)) |
-| `ThrottleInterval`, `ExitTimeOut` | 3 s, 5 s | LaunchDaemon plists ([Helper](../Packaging/LaunchDaemons/com.keepmacawake.Helper.plist), [Watchdog](../Packaging/LaunchDaemons/com.keepmacawake.Watchdog.plist)) |
+| `ThrottleInterval`, `ExitTimeOut` | 3 s, 5 s | LaunchDaemon plists ([Helper](../Packaging/LaunchDaemons/com.keepmacawake.HelperService.plist), [Watchdog](../Packaging/LaunchDaemons/com.keepmacawake.WatchdogService.plist)) |
 | Client values (closed source) | renew every 2 s, request timeout 3 s, confirmation valid 6 s, interruption rechecks after 1, 2, 4, 8 s | Coordinator; listed so the core values above can be read in context |
 
 ## Specification

@@ -11,9 +11,11 @@ sw_vers; sysctl -n hw.model
 defaults read "/Applications/Keep Mac Awake.app/Contents/Info.plist" CFBundleShortVersionString
 pmset -g | grep -i sleep
 pmset -g assertions | grep -iE "PreventSystemSleep|PreventUserIdleSystemSleep" | head
-sudo launchctl print system/com.keepmacawake.Helper | grep -E "state|pid"
-sudo launchctl print system/com.keepmacawake.Watchdog | grep -E "state|pid"
+sudo launchctl print system/com.keepmacawake.HelperService | grep -E "state|pid"
+sudo launchctl print system/com.keepmacawake.WatchdogService | grep -E "state|pid"
 ```
+
+Up to 1.0.12 the two services are `system/com.keepmacawake.Helper` and `system/com.keepmacawake.Watchdog`.
 
 A `SleepDisabled 1` line in `pmset -g` means an active global lock. It may come from Keep Mac Awake or another tool (`pmset disablesleep 1`, other apps). Keep Mac Awake does not take over or revert someone else's lock.
 

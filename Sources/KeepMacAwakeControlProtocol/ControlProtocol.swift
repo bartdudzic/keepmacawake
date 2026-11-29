@@ -12,6 +12,19 @@ public enum ControlConstants {
     /// The per-user coordinator owns sessions; it is the helper's only client.
     public static let coordinatorIdentifier = "com.keepmacawake.Coordinator"
     public static let coordinatorPath = applicationPath + "/Contents/MacOS/KeepMacAwakeCoordinator"
+    /// The launchd labels of the three services, which name their plists too. Since 1.0.13 they
+    /// differ from the Mach service names above: macOS keeps one background item record per
+    /// label, and a record made by a build before 1.0.1, whose plists named no app, stays filed
+    /// under the developer's name for good. New labels get new records, filed under the app.
+    public static let helperLabel = "com.keepmacawake.HelperService"
+    public static let watchdogLabel = "com.keepmacawake.WatchdogService"
+    public static let coordinatorLabel = "com.keepmacawake.CoordinatorService"
+    /// The labels up to 1.0.12, the same as the Mach service names.
+    public static let legacyLabels = [serviceName, watchdogName, coordinatorIdentifier]
+    /// Every label each root service has had. A failed update can leave a service under its
+    /// earlier label, so recovery and the fence between the two services check both.
+    public static let helperLabels = [helperLabel, serviceName]
+    public static let watchdogLabels = [watchdogLabel, watchdogName]
     public static let cliIdentifier = "com.keepmacawake.cli"
     public static let cliPath = applicationPath + "/Contents/MacOS/keepmacawake"
     public static let leaseSeconds: Double = 12

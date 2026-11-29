@@ -119,10 +119,19 @@ final class SecureDirectory {
 
 enum FixedPeer {
     case controller, watchdog
+    /// The launchd label this build installs.
     var label: String {
         switch self {
-        case .controller: return KeepMacAwakeControlProtocol.ControlConstants.serviceName
-        case .watchdog: return KeepMacAwakeControlProtocol.ControlConstants.watchdogName
+        case .controller: return KeepMacAwakeControlProtocol.ControlConstants.helperLabel
+        case .watchdog: return KeepMacAwakeControlProtocol.ControlConstants.watchdogLabel
+        }
+    }
+    /// Every label the service has had: recovery requires all of them unloaded, and the
+    /// fence stops the service under any of them.
+    var labels: [String] {
+        switch self {
+        case .controller: return KeepMacAwakeControlProtocol.ControlConstants.helperLabels
+        case .watchdog: return KeepMacAwakeControlProtocol.ControlConstants.watchdogLabels
         }
     }
 }
@@ -131,15 +140,21 @@ import KeepMacAwakeControlProtocol
 
 enum PeerFencer {
     static func requireUnloaded(_ peer: FixedPeer) throws {
-        guard try launchctl(["print", "system/" + peer.label]).status != 0 else {
-            throw ServiceError.failed("Unload both fixed services through launchd first.")
+        for label in peer.labels {
+            guard try launchctl(["print", "system/" + label]).status != 0 else {
+                throw ServiceError.failed("Unload both fixed services through launchd first.")
+            }
         }
     }
-    /// The command and service label are fixed; XPC cannot supply either.
+    /// The command and service labels are fixed; XPC cannot supply either. The service is
+    /// stopped under every label it has had, so a copy left under an earlier label is fenced too.
     static func kill(_ peer: FixedPeer) throws {
-        let result = try launchctl(["kill", "SIGKILL", "system/" + peer.label])
+        for label in peer.labels { try kill(label: label) }
+    }
+    private static func kill(label: String) throws {
+        let result = try launchctl(["kill", "SIGKILL", "system/" + label])
         if result.status == 0 { return }
-        let inspection = try launchctl(["print", "system/" + peer.label])
+        let inspection = try launchctl(["print", "system/" + label])
         // Absent jobs cannot write. A loaded job without a PID can restart only inactive.
         if inspection.status != 0 { return }
         if !inspection.output.split(separator: "\n").contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("pid = ") }) { return }
