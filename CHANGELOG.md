@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.14
+
+- Five texts in the installer and the panel now say how to start the first session, or say more exactly what the app does. Words only: nothing else in the app, the services or the command changes.
+- The installer's last page: "Pick how long and press Keep Awake. Your 3 free days start with your first session.", and "Click it to start." under the menu bar icon.
+- The panel's line after the first panel closed without a session: "Try it now: pick how long and press Keep Awake. Or let your agent run `keepmacawake start --hours 8`." The command it named before, `keepmacawake start`, needs a length. When the line shows is unchanged.
+- The installer's first page: "AC power or battery. With Run on battery on, it works unplugged down to the level you set.", in place of words from before 1.0.11, and "A watchdog. It restores normal sleep if a service stops or hangs.", in place of a broader promise.
+- 1.0.4 to 1.0.13 install 1.0.14 by themselves when no session runs.
+
 ## 1.0.13
 
 - The helper, the watchdog and the coordinator run under new launchd labels, `com.keepmacawake.HelperService`, `com.keepmacawake.WatchdogService` and `com.keepmacawake.CoordinatorService`, from plists of the same names. macOS keeps one background item record per label, and a record made by a build before 1.0.1, whose plists carried no `AssociatedBundleIdentifiers`, stayed filed under the developer name from the signing certificate through every later update, an uninstall and a restart. The new labels get new records, filed under the app. The Mach service names (`com.keepmacawake.Helper`, `com.keepmacawake.Coordinator`), the notification names and the signing identifiers are unchanged.
